@@ -1,0 +1,57 @@
+parseMove: function [text][
+    normalized: replace lower text {/\s/} ""
+    ; Arturo's regex whitespace is ASCII-only; match Dart's Unicode whitespace.
+    loop [160 5760 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202
+          8232 8233 8239 8287 12288 65279] 'code [
+        normalized: replace normalized (to :string to :char code) ""
+    ]
+    if empty? match normalized {/^(?:[abc],?[123]|[123],?[abc])$/} [
+        return null
+    ]
+    coordinates: replace normalized "," ""
+    row: index "abc" to :string first coordinates
+    column: index "123" to :string last coordinates
+    if row = null [
+        row: index "abc" to :string last coordinates
+        column: index "123" to :string first coordinates
+    ]
+    return (row * 3) + column
+]
+
+newBoard: function [] [
+    return [" " " " " " " " " " " " " " " " " "]
+]
+
+gameResult: function [board][
+    lines: [
+        [0 1 2] [3 4 5] [6 7 8]
+        [0 3 6] [1 4 7] [2 5 8]
+        [0 4 8] [2 4 6]
+    ]
+    loop lines 'line [
+        mark: get board line\0
+        if and? [mark <> " "] [
+            and? [(get board line\1) = mark] [(get board line\2) = mark]
+        ] [
+            return mark
+        ]
+    ]
+    if not? contains? board " " [return "draw"]
+    return "playing"
+]
+
+applyMove: function [board position mark][
+    if or? [(gameResult board) <> "playing"] [
+        or? [position < 0] [position > 8]
+    ] [return null]
+    if (get board position) <> " " [return null]
+    nextBoard: map board 'cell -> cell
+    set nextBoard position mark
+    return nextBoard
+]
+
+computerMove: function [board][
+    if (gameResult board) <> "playing" [return null]
+    available: select 0..8 'i [(get board i) = " "]
+    return applyMove board (sample available) "O"
+]

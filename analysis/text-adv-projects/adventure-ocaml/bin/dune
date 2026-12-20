@@ -1,0 +1,4 @@
+(executable
+ (public_name adventure-ocaml)
+ (name main)
+ (libraries adventure_ocaml minttea ansi spices leaves))

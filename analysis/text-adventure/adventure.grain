@@ -1,0 +1,172 @@
+module Game
+
+import File from "file"
+import Json from "json"
+import List from "list"
+import Array from "array"
+import String from "string"
+import IO from "io"
+
+record Room { description: String, exits: List<(String, String)>, items: List<String> }
+record Game { place: String, rooms: List<(String, Room)>, inventory: List<String>, active: Bool }
+
+let ok = (r, m) => match (r) { Ok(v) => v, Err(_) => fail m }
+let some = (o, m) => match (o) { Some(v) => v, None => fail m }
+let findVal = (k, xs) => match (List.find(((a, _)) => a == k, xs)) { Some((_, v)) => Some(v), None => None }
+let field = (k, j) => match (j) { JsonObject(xs) => some(findVal(k, xs), k), _ => fail k }
+let text = (j) => match (j) { JsonString(s) => s, _ => fail "string" }
+let pairs = (j) => match (j) { JsonObject(xs) => xs, _ => fail "object" }
+let listArr = (j) => match (j) { JsonArray(xs) => List.fromArray(xs), _ => fail "array" }
+
+let roomFrom = (v) => {
+  description: text(field("description", v)),
+  exits: List.map(((k, x)) => (k, text(x)), pairs(field("exits", v))),
+  items: List.map(text, listArr(field("items", v))),
+}
+
+let roomAt = (g) => some(findVal(g.place, g.rooms), g.place)
+let updRoom = (f, g) => { ...g, rooms: List.map(((k, r)) => if (k == g.place) (k, f(r)) else (k, r), g.rooms) }
+let openExit = (dir, dest, g) => updRoom(r => {
+  let has = List.some(((k, _)) => k == dir, r.exits)
+  let next = List.map(((k, v)) => if (k == dir) (k, dest) else (k, v), r.exits)
+  { ...r, exits: if (has) next else List.append(next, [(dir, dest)]) }
+}, g)
+
+let replaceAll = (from, to, s) => {
+  let step = String.byteLength(from)
+  let end = String.byteLength(s)
+  let rec go = (i, acc) =>
+    if (step == 0 || i >= end) acc ++ String.slice(i, end, s)
+    else match (String.indexOf(from, String.slice(i, end, s))) {
+      None => acc ++ String.slice(i, end, s),
+      Some(off) => go(i + off + step, acc ++ String.slice(i, i + off, s) ++ to),
+    }
+  go(0, "")
+}
+
+let titleWord = (w) => {
+  let len = String.byteLength(w)
+  let rec go = (i, alpha, acc) =>
+    if (i >= len) acc
+    else {
+      let ch = String.slice(i, i + 1, w)
+      let isAlpha = String.toLowerCase(ch) != String.toUpperCase(ch)
+      go(i + 1, isAlpha, acc ++ if (alpha) String.toLowerCase(ch) else String.toUpperCase(ch))
+    }
+  go(0, false, "")
+}
+
+let titleCase = (s) => Array.join(" ", Array.map(titleWord, String.split(" ", s)))
+let say = (msgs, key, val) => print(replaceAll("{}", val, text(field(key, msgs))))
+let sayList = (msgs, key, vals) => match (vals) { [] => void, _ => say(msgs, key, String.join(", ", List.toArray(vals))) }
+let reply = (msgs, key, val, g) => { say(msgs, key, val); g }
+let hasItems = (names, g) => List.every(x => List.contains(x, g.inventory), names)
+
+let status = (msgs, g) => {
+  let r = roomAt(g)
+  let bar = String.repeat(50, "-")
+  print(bar); say(msgs, "location", g.place); print(r.description)
+  sayList(msgs, "exits", List.map(((dir, _)) => dir, r.exits))
+  sayList(msgs, "items", r.items); print(bar)
+}
+
+let enter = (msgs, treasure, g, dest) => {
+  let g2 = { ...g, place: dest }
+  if (dest != treasure) g2 else { say(msgs, "game_over", ""); say(msgs, "win", ""); { ...g2, active: false } }
+}
+
+let move = (msgs, treasure, g, dir) => {
+  let r = roomAt(g)
+  let hasChamber = List.some(((_, v)) => v == "Treasure Chamber", r.exits)
+  if (g.place == "Entrance Hall" && dir == "east")
+    if (!hasItems(["Old Key"], g)) reply(msgs, "door_sealed", "", g)
+    else { say(msgs, "door_opens", ""); { ...openExit("east", "Storage Room", g), place: "Storage Room" } }
+  else if (g.place == "Storage Room" && hasItems(["Machete", "Old Key"], g) && !hasChamber) {
+    say(msgs, "chest_opens", "")
+    let g2 = openExit("east", "Treasure Chamber", g)
+    if (dir == "east") enter(msgs, treasure, g2, "Treasure Chamber") else reply(msgs, "path_open", "", g2)
+  } else match (findVal(dir, r.exits)) {
+    Some(dest) => enter(msgs, treasure, g, dest),
+    None => reply(msgs, "cannot_go", dir, g),
+  }
+}
+
+let removeOnce = (target, xs) => {
+  let rec go = (rem, done, acc) => match (rem) {
+    [] => List.reverse(acc),
+    [hd, ...tl] => if (!done && hd == target) go(tl, true, acc) else go(tl, done, [hd, ...acc]),
+  }
+  go(xs, false, [])
+}
+
+let itemCmd = (msgs, g, taking, args) => match (args) {
+  [] => reply(msgs, if (taking) "get_what" else "drop_what", "", g),
+  _ => {
+    let name = titleCase(String.join(" ", List.toArray(args)))
+    if (!List.contains(name, if (taking) roomAt(g).items else g.inventory))
+      reply(msgs, if (taking) "no_item" else "not_carrying", name, g)
+    else {
+      say(msgs, if (taking) "picked_up" else "dropped", name)
+      let g2 = updRoom(r => { ...r, items: if (taking) removeOnce(name, r.items) else List.append(r.items, [name]) }, g)
+      { ...g2, inventory: if (taking) List.append(g.inventory, [name]) else removeOnce(name, g.inventory) }
+    }
+  },
+}
+
+let words = (s) => List.fromArray(Array.filter(w => String.byteLength(w) > 0, String.split(" ", s)))
+
+let process = (msgs, treasure, g, input) => match (words(String.toLowerCase(input))) {
+  [] => g,
+  ["quit", ..._] | ["exit", ..._] => { say(msgs, "quit", ""); { ...g, active: false } },
+  ["go"] => reply(msgs, "go_where", "", g),
+  ["go", dir, ..._] => move(msgs, treasure, g, dir),
+  ["get", ...args] | ["take", ...args] => itemCmd(msgs, g, true, args),
+  ["drop", ...args] => itemCmd(msgs, g, false, args),
+  ["look", ..._] => { status(msgs, g); g },
+  ["inventory", ..._] | ["i", ..._] => match (g.inventory) {
+    [] => reply(msgs, "inventory_empty", "", g),
+    xs => { sayList(msgs, "inventory", xs); g },
+  },
+  ["help", ..._] => reply(msgs, "help", "", g),
+  _ => reply(msgs, "unknown", input, g),
+}
+
+let readLine = () => {
+  let rec go = (acc) => {
+    let (chunk, _) = ok(IO.input(File.stdin, 1), "stdin read failed")
+    if (String.byteLength(chunk) == 0) if (String.byteLength(acc) == 0) None else Some(acc)
+    else if (chunk == "\n") Some(acc)
+    else if (chunk == "\r") go(acc)
+    else go(acc ++ chunk)
+  }
+  go("")
+}
+
+let rec gameLoop = (msgs, treasure, g) =>
+  if (!g.active || g.place == treasure) void
+  else {
+    status(msgs, g)
+    ignore(IO.write(File.stdout, text(field("prompt", msgs))))
+    match (readLine()) {
+      None => void,
+      Some(line) => gameLoop(msgs, treasure, process(msgs, treasure, g, String.trim(line))),
+    }
+  }
+
+let main = () => {
+  let (fh, _) = ok(File.pathOpen("data.json", [File.Read], []), "failed to open data.json")
+  let (content, _) = ok(IO.readToString(fh), "failed to read data.json")
+  let doc = ok(Json.parse(content), "invalid data.json")
+  let start = {
+    place: text(field("start", doc)),
+    rooms: List.map(((k, v)) => (k, roomFrom(v)), pairs(field("rooms", doc))),
+    inventory: [],
+    active: true,
+  }
+  let msgs = field("messages", doc)
+  let treasure = text(field("treasure_room", doc))
+  say(msgs, "welcome", ""); say(msgs, "goal", "")
+  gameLoop(msgs, treasure, start)
+}
+
+main()

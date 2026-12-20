@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas Text Adventure</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+
+        body {
+            font-family: 'Inter', monospace;
+            background-color: #0d1117;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        #game-container {
+            width: 90%;
+            max-width: 800px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 2px solid #00ff00;
+        }
+
+        #gameCanvas {
+            background-color: #011627;
+            cursor: text;
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .info-bar {
+            background-color: #00ff00;
+            color: #0d1117;
+            padding: 4px 12px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-bottom: 2px solid #00ff00;
+        }
+
+
+        @media (min-width: 640px) {
+            #game-container {
+                width: 75%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="info-bar">
+        > THE SHADOW PATHS <span id="game-status"></span>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+</div>
+
+<script>
+
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const statusEl = document.getElementById('game-status');
+
+
+    let canvasWidth = 800;
+    let canvasHeight = 600;
+
+
+    const FONT_SIZE = 16;
+    const LINE_HEIGHT = FONT_SIZE * 1.5;
+    const MARGIN = 20;
+    const TEXT_COLOR = '#00ff00';
+
+
+    let currentRoom = 'clearing';
+    let inventory = [];
+    let inputBuffer = '';
+    let gameMessages = [];
+
+    const rooms = {
+        clearing: {
+            name: "Misty Clearing",
+            description: "You stand in a misty clearing, illuminated by a sliver of moonlight. The air is still and heavy. A faint, worn trail leads NORTH into darkness, and a cluster of ancient, silent standing stones dominates the WEST.",
+            exits: { north: 'forest_edge', west: 'standing_stones' },
+            items: ['rusty key']
+        },
+        forest_edge: {
+            name: "Whispering Forest Edge",
+            description: "The edge of the Whispering Forest. The trees here are unnaturally tall, blocking the moonlight. A broken lantern lies on the ground, but you can't pick it up. The clearing is SOUTH.",
+            exits: { south: 'clearing', east: 'abandoned_shack' },
+            items: ['broken glass']
+        },
+        standing_stones: {
+            name: "Ancient Stones",
+            description: "You are surrounded by towering, moss-covered standing stones. There's a small, barely visible HOLE at the base of the central stone. The clearing is EAST.",
+            exits: { east: 'clearing' },
+            items: []
+        },
+        abandoned_shack: {
+            name: "Abandoned Shack",
+            description: "A small, dilapidated wooden shack. The door is locked with a heavy padlock (requires key). There is nowhere else to go but WEST back to the forest edge.",
+            exits: { west: 'forest_edge' },
+            locked: true
+        },
+        inside_shack: {
+            name: "Dusty Interior",
+            description: "You are inside the shack. It is full of dusty cobwebs and smells of decay. On a rotten table, you see a GLOWING ORB! You feel compelled to take it.",
+            exits: { west: 'forest_edge' },
+            items: ['glowing orb']
+        }
+    };
+
+    function render() {
+
+        canvasWidth = canvas.width;
+        canvasHeight = canvas.height;
+
+        ctx.fillStyle = '#011627';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        ctx.font = `${FONT_SIZE}px monospace`;
+        ctx.fillStyle = TEXT_COLOR;
+
+        let y = MARGIN;
+
+        ctx.fillText("=== THE SHADOW PATHS ===", MARGIN, y);
+        y += LINE_HEIGHT * 1.5;
+
+        const room = rooms[currentRoom];
+        if (!room) return;
+
+        ctx.fillText(`[Location: ${room.name}]`, MARGIN, y);
+        y += LINE_HEIGHT;
+
+        const descriptionLines = wordWrap(room.description, canvasWidth - 2 * MARGIN);
+        descriptionLines.forEach(line => {
+            ctx.fillText(line, MARGIN, y);
+            y += LINE_HEIGHT;
+        });
+        y += LINE_HEIGHT;
+
+        const exitText = `Exits: ${Object.keys(room.exits).join(', ').toUpperCase()}`;
+        ctx.fillText(exitText, MARGIN, y);
+        y += LINE_HEIGHT;
+
+        const items = room.items ?? [];
+        if (items.length > 0) {
+            const itemText = `You see: ${items.join(', ').toUpperCase()}`;
+            ctx.fillText(itemText, MARGIN, y);
+        }
+        y += LINE_HEIGHT * 1.5;
+
+
+        const inventoryText = `Inventory: ${inventory.length > 0 ? inventory.join(', ').toUpperCase() : 'Empty'}`;
+        ctx.fillText(inventoryText, MARGIN, y);
+        y += LINE_HEIGHT * 2;
+
+
+        const maxHistoryLines = Math.floor((canvasHeight - y - LINE_HEIGHT * 2) / LINE_HEIGHT);
+        const historyToDisplay = gameMessages.slice(-maxHistoryLines);
+
+        historyToDisplay.forEach(message => {
+            ctx.fillStyle = message.type === 'command' ? '#007000' : TEXT_COLOR;
+            const historyLines = wordWrap(message.text, canvasWidth - 2 * MARGIN);
+            historyLines.forEach(line => {
+                ctx.fillText(line, MARGIN, y);
+                y += LINE_HEIGHT;
+            });
+        });
+
+
+        if (y > canvasHeight - LINE_HEIGHT * 2) {
+             y = canvasHeight - LINE_HEIGHT * 2;
+        }
+
+
+        ctx.fillStyle = '#ff7043';
+        ctx.fillText(">", MARGIN, y);
+
+        ctx.fillStyle = TEXT_COLOR;
+        ctx.fillText(inputBuffer + "_", MARGIN + FONT_SIZE, y);
+    }
+
+
+    function wordWrap(text, maxWidth) {
+        const words = text.split(' ');
+        const lines = [];
+        let currentLine = words[0] || '';
+
+        for (let i = 1; i < words.length; i++) {
+            const word = words[i];
+            const testLine = currentLine + ' ' + word;
+            if (ctx.measureText(testLine).width < maxWidth) {
+                currentLine = testLine;
+            } else {
+                lines.push(currentLine);
+                currentLine = word;
+            }
+        }
+        lines.push(currentLine);
+        return lines;
+    }
+
+
+    function processCommand(command) {
+        command = command.trim().toLowerCase();
+        if (!command) return;
+
+        gameMessages.push({ text: `> ${command}`, type: 'command' });
+        const parts = command.split(/\s+/);
+        const verb = parts[0];
+        const room = rooms[currentRoom];
+
+        let message = "I don't understand that command, or you cannot do that here. Try GO [direction], LOOK, GET [item], DROP [item], USE [item], or INVENTORY.";
+
+        try {
+            switch (verb) {
+                case 'look':
+                    message = `${room.description}\nExits: ${Object.keys(room.exits).join(', ') || 'none'}\nItems: ${(room.items ?? []).join(', ') || 'none'}`;
+                    break;
+
+                case 'inventory':
+                case 'i':
+                    message = `You are carrying: ${inventory.length > 0 ? inventory.join(', ') : 'nothing.'}`;
+                    break;
+
+                case 'go':
+                    const direction = parts[1];
+                    if (direction && room.exits[direction]) {
+                        const nextRoomKey = room.exits[direction];
+                        const nextRoom = rooms[nextRoomKey];
+
+                        if (nextRoom.locked && nextRoomKey === 'abandoned_shack') {
+                            message = "The door is locked with a heavy padlock. You need a key.";
+                        } else {
+                            currentRoom = nextRoomKey;
+                            message = `You travel ${direction.toUpperCase()}. You are now in the ${rooms[currentRoom].name}.`;
+                        }
+                    } else {
+                        message = "That's not a valid direction from here.";
+                    }
+                    break;
+
+                case 'get':
+                case 'take':
+                    const itemToGet = parts.slice(1).join(' ');
+                    const roomItems = room.items ?? [];
+                    const itemIndex = roomItems.findIndex(item => item.toLowerCase() === itemToGet);
+
+                    if (itemIndex !== -1) {
+                        const item = roomItems.splice(itemIndex, 1)[0];
+                        inventory.push(item);
+                        message = `You take the ${item.toUpperCase()}.`;
+
+
+                        if (item === 'glowing orb') {
+                            message += "\n\nAs you touch the orb, a powerful light erupts, tearing the mist and shadows away. You feel a profound sense of peace. You have won! (Type LOOK to continue exploring, or refresh to restart)";
+                            statusEl.textContent = ' (WON)';
+                        }
+
+                    } else if (itemToGet.includes('lantern')) {
+                         message = "The lantern is broken and useless; you can't carry it.";
+                    } else {
+                        message = `I don't see a "${itemToGet}" here to take.`;
+                    }
+                    break;
+
+                case 'drop':
+                    const itemToDrop = parts.slice(1).join(' ');
+                    const inventoryIndex = inventory.findIndex(item => item.toLowerCase() === itemToDrop);
+
+                    if (inventoryIndex !== -1) {
+                        const item = inventory.splice(inventoryIndex, 1)[0];
+                        room.items ??= [];
+                        room.items.push(item);
+                        message = `You drop the ${item.toUpperCase()}.`;
+                    } else {
+                        message = `You aren't carrying a "${itemToDrop}".`;
+                    }
+                    break;
+
+                case 'use':
+                    const itemToUse = parts.slice(1).join(' ');
+                    const itemIndexUse = inventory.findIndex(item => item.toLowerCase() === itemToUse);
+
+                    if (itemIndexUse !== -1) {
+
+                        if (itemToUse === 'rusty key' && currentRoom === 'abandoned_shack') {
+                            rooms['abandoned_shack'].locked = false;
+                            inventory.splice(itemIndexUse, 1);
+                            rooms['abandoned_shack'].exits.west = 'inside_shack';
+                            rooms['abandoned_shack'].description = "A small, dilapidated wooden shack. The padlock clicks open and falls to the ground. The OPEN DOOR is to the west. (You should GO OPEN DOOR)";
+                            rooms['abandoned_shack'].exits['open door'] = 'inside_shack';
+                            message = "You use the RUSTY KEY. The padlock snaps open with a loud CLANG! The door is now OPEN.";
+                        } else if (itemToUse === 'rusty key' && currentRoom === 'standing_stones') {
+                            message = "You try to use the key in the HOLE, but it doesn't fit or do anything.";
+                        } else if (itemToUse === 'glowing orb') {
+                             message = "You hold the orb aloft. It radiates warmth, but you've already found your peace. There is nothing left to use it on.";
+                        } else {
+                            message = `You use the ${itemToUse.toUpperCase()}, but nothing happens here.`;
+                        }
+                    } else {
+                        message = `You don't have a "${itemToUse}" to use.`;
+                    }
+                    break;
+
+                case 'examine':
+                case 'x':
+                    const target = parts.slice(1).join(' ');
+                    if (target === 'hole' && currentRoom === 'standing_stones') {
+                        message = "The hole is dark and feels very deep. You need something heavy to drop into it and see what happens.";
+                    } else if (target === 'stones' && currentRoom === 'standing_stones') {
+                        message = "The standing stones are immense, older than any written history. They hum with a faint, unknown energy.";
+                    } else if ((room.items ?? []).some(item => item.toLowerCase() === target) || inventory.some(item => item.toLowerCase() === target)) {
+                        message = `It's a very ordinary looking ${target}, nothing special about it... yet.`;
+                    } else {
+                        message = "There's nothing to examine by that name.";
+                    }
+                    break;
+
+                default:
+
+                    break;
+            }
+        } catch (error) {
+            console.error(error);
+            message = "An error occurred in the game logic. Check the console.";
+        }
+
+
+        gameMessages.push({ text: message, type: 'response' });
+        inputBuffer = '';
+        render();
+
+
+        canvas.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+
+
+
+    function handleResize() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+
+
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = '600px';
+
+
+        canvas.width = rect.width * dpr;
+        canvas.height = 600 * dpr;
+
+
+        ctx.scale(dpr, dpr);
+
+        render();
+    }
+
+    function handleInput(e) {
+        if (e.key.length === 1 && e.key.match(/^[a-z0-9 ]$/i)) {
+
+            inputBuffer += e.key;
+        } else if (e.key === 'Backspace') {
+
+            inputBuffer = inputBuffer.slice(0, -1);
+        } else if (e.key === 'Enter') {
+
+            processCommand(inputBuffer);
+        }
+
+
+        if (e.key !== 'F5' && e.key !== 'F12') {
+             e.preventDefault();
+        }
+
+        render();
+    }
+
+
+
+    function initGame() {
+
+        handleResize();
+        window.addEventListener('resize', handleResize);
+        document.addEventListener('keydown', handleInput);
+
+
+        gameMessages.push({ text: "Welcome to The Shadow Paths. Type LOOK or GO [direction] to begin your adventure.", type: 'response' });
+
+        render();
+    }
+
+    window.onload = initGame;
+
+</script>
+</body>
+</html>

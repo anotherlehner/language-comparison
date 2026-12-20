@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SML Random Walker</title>
+</head>
+<body>
+  <div id="root"></div>
+  <canvas id="tic80-canvas" width="960" height="544"
+  style="width: 960px; height: 544px; image-rendering: pixelated; image-rendering: crisp-edges;"></canvas>
+  <script>
+      window.getContext = function(id) {
+        const ctx = document.getElementById(id).getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.scale(4, 4);
+        return ctx;
+      };
+      window.clearCanvas = function(ctx, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, w, h);
+      };
+      window.drawPixel = function(ctx, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      };
+      window.drawText = function(ctx, text, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.font = '10px monospace';
+        ctx.fillText(text, x, y);
+      };
+      window.randomOffset = function() {
+        return Math.floor(Math.random() * 3) - 1; // -1, 0, or 1
+      };
+      window.requestFrame = function(cb) {
+        requestAnimationFrame(cb);
+      };
+  </script>
+  <script type="module" src="walker.js"></script>
+</body>
+</html>

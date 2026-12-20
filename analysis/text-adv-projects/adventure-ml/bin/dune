@@ -1,0 +1,4 @@
+(executable
+ (public_name adventure-ml)
+ (name main)
+ (libraries adventure_ml minttea))

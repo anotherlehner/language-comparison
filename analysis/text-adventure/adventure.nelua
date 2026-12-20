@@ -1,0 +1,323 @@
+require 'io'
+require 'string'
+require 'vector'
+require 'hashmap'
+require 'stringbuilder'
+
+local Room = @record{
+  description: string,
+  exits: hashmap(string, string),
+  exit_order: vector(string),
+  items: vector(string),
+}
+
+local Game = @record{
+  rooms: hashmap(string, Room),
+  messages: hashmap(string, string),
+  current: string,
+  treasure: string,
+  inventory: vector(string),
+  active: boolean,
+}
+
+local CARDINAL_DIRS: [4]string = { "north", "south", "east", "west" }
+
+local function ordered_directions(exits: *hashmap(string, string)): vector(string)
+  local directions: vector(string)
+  for _, direction in ipairs(CARDINAL_DIRS) do
+    if exits:has(direction) then
+      directions:push(direction)
+    end
+  end
+  return directions
+end
+
+-- Replace this body with your chosen JSON library (e.g., nelua-batteries `json`
+-- or a `cjson` FFI/decl binding) to populate `Game` from `raw_json`.
+local function parse_game_json(raw_json: string): Game
+  local game: Game
+  game.active = true
+  return game
+end
+
+local function load_game(path: string): Game
+  local file_path: string = #path > 0 and path or "data.json"
+  local file: filestream = assert(io.open(file_path, "r"))
+  local content: string = file:read("a")
+  file:close()
+
+  local game: Game = parse_game_json(content)
+  for _, room in pairs(game.rooms) do
+    room.exit_order = ordered_directions(&room.exits)
+  end
+  game.active = true
+  return game
+end
+
+local function format_message(tmpl: string, value: string): string
+  local sb: stringbuilder
+  local i: usize = 1
+  local len: usize = #tmpl
+  while i <= len do
+    if i < len and tmpl:sub(i, i + 1) == "{}" then
+      sb:write(value)
+      i = i + 2
+    else
+      sb:write(tmpl:sub(i, i))
+      i = i + 1
+    end
+  end
+  return sb:promote()
+end
+
+local function say(game: *Game, key: string, value: string): void
+  if game.messages:has(key) then
+    print(format_message(game.messages[key], value))
+  end
+end
+
+local function join_strings(items: *vector(string), sep: string): string
+  local sb: stringbuilder
+  for idx: usize = 0, items.size - 1 do
+    if idx > 0 then
+      sb:write(sep)
+    end
+    sb:write(items[idx])
+  end
+  return sb:promote()
+end
+
+local function say_list(game: *Game, key: string, items: *vector(string)): void
+  if items.size > 0 then
+    say(game, key, join_strings(items, ", "))
+  end
+end
+
+local function current_room(game: *Game): *Room
+  return &game.rooms[game.current]
+end
+
+local function status(game: *Game): void
+  local room: *Room = current_room(game)
+  print(("-"):rep(50))
+  say(game, "location", game.current)
+  print(room.description)
+  say_list(game, "exits", &room.exit_order)
+  say_list(game, "items", &room.items)
+  print(("-"):rep(50))
+end
+
+local function find_item(items: *vector(string), name: string): (boolean, usize)
+  for idx: usize = 0, items.size - 1 do
+    if items[idx] == name then
+      return true, idx
+    end
+  end
+  return false, 0
+end
+
+local function enter_room(game: *Game, destination: string): void
+  game.current = destination
+  if game.current == game.treasure then
+    say(game, "game_over", "")
+    say(game, "win", "")
+  end
+end
+
+local function move(game: *Game, direction: string): void
+  local room: *Room = current_room(game)
+  local exits: *hashmap(string, string) = &room.exits
+
+  if game.current == "Entrance Hall" and direction == "east" then
+    local has_key: boolean = find_item(&game.inventory, "Old Key")
+    if has_key then
+      say(game, "door_opens", "")
+      if not exits:has("east") then
+        room.exit_order:push("east")
+      end
+      enter_room(game, "Storage Room")
+    else
+      say(game, "door_sealed", "")
+    end
+  elseif game.current == "Storage Room"
+    and find_item(&game.inventory, "Machete")
+    and find_item(&game.inventory, "Old Key")
+    and not exits:has("Treasure Chamber")
+  then
+    say(game, "chest_opens", "")
+    if not exits:has("east") then
+      room.exit_order:push("east")
+    end
+    exits["east"] = "Treasure Chamber"
+    if direction == "east" then
+      enter_room(game, "Treasure Chamber")
+    else
+      say(game, "path_open", "")
+    end
+  elseif exits:has(direction) then
+    enter_room(game, exits[direction])
+  else
+    say(game, "cannot_go", direction)
+  end
+end
+
+local function transfer_item(game: *Game, name: string, taking: boolean): void
+  local room: *Room = current_room(game)
+  local source: *vector(string) = &room.items
+  local destination: *vector(string) = &game.inventory
+  if not taking then
+    source = &game.inventory
+    destination = &room.items
+  end
+
+  local found: boolean, idx: usize = find_item(source, name)
+  if not found then
+    say(game, taking and "no_item" or "not_carrying", name)
+    return
+  end
+
+  local item: string = source[idx]
+  source:remove(idx)
+  destination:push(item)
+  say(game, taking and "picked_up" or "dropped", name)
+end
+
+local function title_case(s: string): string
+  local sb: stringbuilder
+  local new_word: boolean = true
+  for i: usize = 1, #s do
+    local ch: string = s:sub(i, i)
+    if ch == " " or ch == "\t" or ch == "\n" or ch == "\r" then
+      sb:write(ch)
+      new_word = true
+    elseif new_word then
+      sb:write(ch:upper())
+      new_word = false
+    else
+      sb:write(ch:lower())
+    end
+  end
+  return sb:promote()
+end
+
+local function item_command(game: *Game, action: string, words: *vector(string)): void
+  local taking: boolean = action ~= "drop"
+  if words.size < 2 then
+    say(game, taking and "get_what" or "drop_what", "")
+    return
+  end
+
+  local sb: stringbuilder
+  for i: usize = 1, words.size - 1 do
+    if i > 1 then
+      sb:write(" ")
+    end
+    sb:write(words[i])
+  end
+  local name: string = title_case(sb:promote())
+  transfer_item(game, name, taking)
+end
+
+local function show_inventory(game: *Game): void
+  if game.inventory.size == 0 then
+    say(game, "inventory_empty", "")
+  else
+    say_list(game, "inventory", &game.inventory)
+  end
+end
+
+local function split_words(input: string): vector(string)
+  local words: vector(string)
+  local sb: stringbuilder
+  local lower_input: string = input:lower()
+  for i: usize = 1, #lower_input do
+    local ch: string = lower_input:sub(i, i)
+    if ch == " " or ch == "\t" or ch == "\n" or ch == "\r" then
+      if sb.size > 0 then
+        words:push(sb:promote())
+      end
+    else
+      sb:write(ch)
+    end
+  end
+  if sb.size > 0 then
+    words:push(sb:promote())
+  end
+  return words
+end
+
+local function trim_whitespace(s: string): string
+  local start_idx: isize = 1
+  local end_idx: isize = (@isize)(#s)
+  while start_idx <= end_idx do
+    local ch: string = s:sub(start_idx, start_idx)
+    if ch == " " or ch == "\t" or ch == "\n" or ch == "\r" then
+      start_idx = start_idx + 1
+    else
+      break
+    end
+  end
+  while end_idx >= start_idx do
+    local ch: string = s:sub(end_idx, end_idx)
+    if ch == " " or ch == "\t" or ch == "\n" or ch == "\r" then
+      end_idx = end_idx - 1
+    else
+      break
+    end
+  end
+  if start_idx > end_idx then
+    return ""
+  end
+  return s:sub(start_idx, end_idx)
+end
+
+local function process_command(game: *Game, input: string): void
+  local words: vector(string) = split_words(input)
+  if words.size == 0 then
+    return
+  end
+
+  local action: string = words[0]
+  if action == "quit" or action == "exit" then
+    say(game, "quit", "")
+    game.active = false
+  elseif action == "go" then
+    if words.size >= 2 then
+      move(game, words[1])
+    else
+      say(game, "go_where", "")
+    end
+  elseif action == "get" or action == "take" or action == "drop" then
+    item_command(game, action, &words)
+  elseif action == "look" then
+    status(game)
+  elseif action == "inventory" or action == "i" then
+    show_inventory(game)
+  elseif action == "help" then
+    say(game, "help", "")
+  else
+    say(game, "unknown", input)
+  end
+end
+
+local function game_loop(game: *Game): void
+  while game.active and game.current ~= game.treasure do
+    status(game)
+    io.write(game.messages["prompt"])
+    io.flush()
+    local ok: boolean, line: string = io.read("l")
+    if not ok then
+      break
+    end
+    process_command(game, trim_whitespace(line))
+  end
+end
+
+local function main(): void
+  local game: Game = load_game("data.json")
+  say(&game, "welcome", "")
+  say(&game, "goal", "")
+  game_loop(&game)
+end
+
+main()

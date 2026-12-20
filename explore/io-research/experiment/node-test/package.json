@@ -1,0 +1,7 @@
+{
+  "name": "node-test",
+  "private": true,
+  "dependencies": {
+    "@iolanguage/io": "2026.11.29"
+  }
+}

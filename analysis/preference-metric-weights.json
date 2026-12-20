@@ -1,0 +1,14 @@
+{
+  "text_adv_sloc": 0.25,
+  "distinct_operators": 0.1,
+  "special_char_density": 1,
+  "max_indent_depth": 0.25,
+  "average_sloc_line_length": 0.5,
+  "program_density": 1,
+  "sloc_ratio": 0.2,
+  "operand_reuse": 0,
+  "paren_nesting_depth": 1,
+  "keyword_density": 0,
+  "non_alnum_line_density": 1,
+  "structural_line_share": 0.25
+}

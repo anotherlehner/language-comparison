@@ -1,0 +1,11 @@
+{
+  "name": "io-node-template",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --no-warnings main.mjs"
+  },
+  "dependencies": {
+    "@iolanguage/io": "2026.11.29"
+  }
+}

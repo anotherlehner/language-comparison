@@ -1,0 +1,78 @@
+[
+  {
+    "id": "Entrance",
+    "description": "You are at the Entrance. To the North is a dark Hallway. To the South is a Garden.",
+    "isDark": false,
+    "items": [],
+    "exits": [
+      {
+        "direction": "north",
+        "to": "Hallway"
+      },
+      {
+        "direction": "south",
+        "to": "Garden"
+      }
+    ]
+  },
+  {
+    "id": "Hallway",
+    "description": "You are in a narrow Hallway. It is dark. To the South is the Entrance. To the East is a Library. To the West is a Dungeon.",
+    "isDark": true,
+    "items": [],
+    "exits": [
+      {
+        "direction": "south",
+        "to": "Entrance"
+      },
+      {
+        "direction": "east",
+        "to": "Library"
+      },
+      {
+        "direction": "west",
+        "to": "Dungeon"
+      }
+    ]
+  },
+  {
+    "id": "Garden",
+    "description": "You are in a peaceful Garden. Sunlight filters through. To the North is the Entrance.",
+    "isDark": false,
+    "items": [
+      "Torch"
+    ],
+    "exits": [
+      {
+        "direction": "north",
+        "to": "Entrance"
+      }
+    ]
+  },
+  {
+    "id": "Library",
+    "description": "You are in an ancient Library. Books line the walls. To the West is the Hallway.",
+    "isDark": false,
+    "items": [
+      "Key"
+    ],
+    "exits": [
+      {
+        "direction": "west",
+        "to": "Hallway"
+      }
+    ]
+  },
+  {
+    "id": "Dungeon",
+    "description": "You are in a damp Dungeon. To the East is the Hallway.",
+    "isDark": true,
+    "items": [],
+    "exits": [
+      {
+        "direction": "east",
+        "to": "Hallway"
+      }
+    ]
+  }
+]

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Random Walker</title>
+</head>
+<body>
+    <canvas id="tic80-canvas" width="240" height="136"></canvas>
+
+    <script>
+      window.getContext = function(id) {
+        return document.getElementById(id).getContext('2d');
+      };
+      window.clearCanvas = function(ctx, w, h, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, w, h);
+      };
+      window.drawPixel = function(ctx, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.fillRect(x, y, 1, 1);
+      };
+      window.drawText = function(ctx, text, x, y, color) {
+        ctx.fillStyle = color;
+        ctx.font = '10px monospace';
+        ctx.fillText(text, x, y);
+      };
+      window.randomOffset = function() {
+        return Math.floor(Math.random() * 3) - 1; // -1, 0, or 1
+      };
+      window.requestFrame = function(cb) {
+        requestAnimationFrame(cb);
+      };
+    </script>
+    <script src="walker.js"></script>
+</body>
+</html>
+

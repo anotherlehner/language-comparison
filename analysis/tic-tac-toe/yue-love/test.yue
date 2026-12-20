@@ -1,0 +1,114 @@
+local Game = require("game")
+
+local equal = (actual, expected) ->
+  assert(actual == expected, tostring(actual) .. " ~= " .. tostring(expected))
+
+for _, input in ipairs({ "a 1", "A 1", "a,1", "A,   1", "1 A", "1,a", " a \t 1 " })
+  equal(Game.parse_move(input), 1)
+equal(Game.parse_move("c3"), 9)
+equal(Game.parse_move("2b"), 5)
+for _, input in ipairs({ "", "a", "1", "d1", "a4", "aa1", "a12", "a,,1", ",a1", "a1,", "a-1" })
+  equal(Game.parse_move(input), nil)
+for _, space in ipairs({
+  "\194\160", "\225\154\128", "\226\128\128", "\226\128\138",
+  "\226\128\168", "\226\128\169", "\226\128\175", "\226\129\159",
+  "\227\128\128", "\239\187\191"
+})
+  equal(Game.parse_move("A" .. space .. "1"), 1)
+equal(Game.parse_move("a\226\128\1391"), nil)
+
+local lines = {
+  { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 },
+  { 1, 4, 7 }, { 2, 5, 8 }, { 3, 6, 9 },
+  { 1, 5, 9 }, { 3, 5, 7 }
+}
+for _, line in ipairs(lines)
+  game = Game.new()
+  others = {}
+  for i = 1, 9
+    table.insert(others, i) if i ~= line[1] and i ~= line[2] and i ~= line[3]
+  for _, position in ipairs({ line[1], others[1], line[2], others[2], line[3] })
+    assert(game\move(position))
+  equal(game.result, "X")
+  assert(not game\move(others[3]))
+
+game = Game.new()
+for _, position in ipairs({ 1, 4, 2, 5, 9, 6 })
+  assert(game\move(position))
+equal(game.result, "O")
+
+game = Game.new()
+for _, position in ipairs({ 1, 2, 3, 5, 4, 6, 8, 7, 9 })
+  assert(game\move(position))
+equal(game.result, "draw")
+assert(not game\computer_move(math.random))
+
+game = Game.new()
+assert(not game\move(0) and not game\move(10) and not game\move(1.5))
+assert(not game\computer_move(math.random))
+equal(game.turn, "X")
+assert(game\move(1))
+assert(not game\move(1))
+equal(game.turn, "O")
+local first_available = (n) ->
+  equal(n, 8)
+  1
+assert(game\computer_move(first_available))
+equal(game.board[1], "X")
+equal(game.board[2], "O")
+equal(game.turn, "X")
+
+-- Exercise the LÖVE callbacks without opening a window.
+drawn = {}
+_G.love = {
+  graphics: {
+    newFont: (...) -> {},
+    setColor: (...) -> nil,
+    setFont: (...) -> nil,
+    printf: (value, ...) -> table.insert(drawn, value),
+    clear: (...) -> nil,
+    rectangle: (...) -> nil,
+    setScissor: (...) -> nil
+  },
+  keyboard: {
+    setTextInput: (...) -> nil,
+    setKeyRepeat: (...) -> nil
+  },
+  math: { random: (...) -> 1 },
+  event: { quit: -> nil }
+}
+require("main")
+love.load()
+
+local shows = (value) ->
+  drawn = {}
+  love.draw()
+  for _, item in ipairs(drawn)
+    return true if item == value
+  false
+
+love.textinput("invalid")
+love.keypressed("return")
+assert(shows("Invalid move. Try a coordinate such as a,1."))
+love.keypressed("f2")
+love.textinput("A,1\194\160x")
+love.keypressed("backspace")
+love.keypressed("backspace")
+love.keypressed("return")
+assert(shows("X") and shows("O"))
+love.keypressed("f2")
+love.mousepressed(81, 185, 1)
+love.textinput("a1")
+love.keypressed("return")
+assert(shows("That cell is occupied. Try again."))
+love.keypressed("f2")
+love.textinput("A,   1")
+love.keypressed("return")
+love.textinput("c3")
+love.keypressed("return")
+love.mousepressed(81, 305, 1)
+love.mousepressed(321, 305, 1)
+assert(shows("Computer wins!"))
+love.keypressed("f2")
+assert(shows("Your turn"))
+print("All tests passed.")

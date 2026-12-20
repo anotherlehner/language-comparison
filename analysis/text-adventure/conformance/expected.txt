@@ -1,0 +1,147 @@
+Welcome to The Lost Temple!
+Find the Golden Idol to win the game.
+--------------------------------------------------
+Location: Entrance Hall
+You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.
+Exits available: north
+--------------------------------------------------
+
+What do you do? --------------------------------------------------
+Location: Entrance Hall
+You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.
+Exits available: north
+--------------------------------------------------
+--------------------------------------------------
+Location: Entrance Hall
+You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.
+Exits available: north
+--------------------------------------------------
+
+What do you do? The stone door is sealed shut. It looks like it needs a key.
+--------------------------------------------------
+Location: Entrance Hall
+You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.
+Exits available: north
+--------------------------------------------------
+
+What do you do? --------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+Items you see: Old Key
+--------------------------------------------------
+
+What do you do? You picked up the Old Key and added it to your inventory.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? You don't see a Sword here.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? You are not carrying a Machete.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Inventory: Old Key
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Go where? Try 'go north', 'go east', etc.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Get what? Try 'get item name'.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Drop what? Try 'drop item name'.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Unknown command: 'dance now'. Type 'help' for a list of commands.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? Available commands: go [direction], get [item], drop [item], look, inventory (or i), quit.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? You cannot go west from here.
+--------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? --------------------------------------------------
+Location: River Bank
+You are at the bank of a dark, fast-flowing river. The dense jungle makes passage difficult, but you spot a sturdy Machete resting on a rock.
+Exits available: west
+Items you see: Machete
+--------------------------------------------------
+
+What do you do? You picked up the Machete and added it to your inventory.
+--------------------------------------------------
+Location: River Bank
+You are at the bank of a dark, fast-flowing river. The dense jungle makes passage difficult, but you spot a sturdy Machete resting on a rock.
+Exits available: west
+--------------------------------------------------
+
+What do you do? Inventory: Old Key, Machete
+--------------------------------------------------
+Location: River Bank
+You are at the bank of a dark, fast-flowing river. The dense jungle makes passage difficult, but you spot a sturdy Machete resting on a rock.
+Exits available: west
+--------------------------------------------------
+
+What do you do? --------------------------------------------------
+Location: Jungle Path
+A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.
+Exits available: south, east
+--------------------------------------------------
+
+What do you do? --------------------------------------------------
+Location: Entrance Hall
+You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.
+Exits available: north
+--------------------------------------------------
+
+What do you do? The Old Key fits the stone door lock! It groans open, revealing a dark path.
+--------------------------------------------------
+Location: Storage Room
+This dusty, forgotten room smells strongly of mildew. A large chest sits in the corner, but it is locked. The only way out is back West.
+Exits available: west
+--------------------------------------------------
+
+What do you do? You see the massive chest. You use the Machete to pry it open, revealing a secret passage to the final chamber!
+
+*** GAME OVER ***
+You have secured the Golden Idol! Your adventure ends successfully.

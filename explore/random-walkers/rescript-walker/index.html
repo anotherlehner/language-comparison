@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ReScript + p5.js</title>
+  <style>
+    body {
+      background: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+  </style>
+
+  <!-- Load p5 globally -->
+  <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+</head>
+
+<body>
+  <script type="module">
+    // 1. Wait for Vite to load and execute ReScript module
+    await import('/src/Main.res.mjs');
+
+    // 2. Manually trigger p5's global mode start sequence once window.setup exists
+    new p5();
+  </script>
+</body>
+
+</html>

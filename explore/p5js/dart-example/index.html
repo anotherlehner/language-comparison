@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dart Logic with p5.js</title>
+    <!-- Load Tailwind CSS for quick styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d1117;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <div id="sketch-container" class="shadow-2xl rounded-xl overflow-hidden bg-gray-800">
+        <!-- p5.js will attach the canvas here -->
+    </div>
+
+    <!-- 1. Load p5.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.1/p5.min.js"></script>
+
+    <!-- 2. Dart-Compiled JavaScript Logic -->
+    <script>
+        // <!-- 
+        // This JavaScript code block is the functional equivalent 
+        // of what the 'main.dart' file would compile into. 
+        // It provides the 'setup' and 'draw' functions that p5.js expects.
+        // -->
+        
+        /**
+         * The p5.js setup function, driven by Dart logic.
+         */
+        function setup() {
+            // Dart's call to createCanvas
+            createCanvas(400, 400);
+            // Dart's call to background
+            background(20); 
+        }
+
+        /**
+         * The p5.js draw loop, driven by Dart logic.
+         */
+        function draw() {
+            // Dart's logic: Check mouseIsPressed to decide fill color
+            if (mouseIsPressed) {
+                fill(255, 0, 0); // Red when pressed
+            } else {
+                fill(0, 255, 0); // Green otherwise
+            }
+            
+            // Dart's logic: Draw an ellipse at the mouse position
+            ellipse(mouseX, mouseY, 40, 40);
+        }
+
+        // P5.js initialization to attach the sketch to the container
+        new p5(p => {
+            p.setup = setup;
+            p.draw = draw;
+        }, 'sketch-container');
+    </script>
+</body>
+</html>

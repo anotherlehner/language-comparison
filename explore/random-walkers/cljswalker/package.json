@@ -1,0 +1,8 @@
+{
+  "name": "cljswalker",
+  "version": "0.0.1",
+  "private": true,
+  "devDependencies": {
+    "shadow-cljs": "3.5.0"
+  }
+}

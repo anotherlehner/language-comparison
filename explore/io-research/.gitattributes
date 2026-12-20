@@ -1,0 +1,23 @@
+# PDFs
+*.pdf binary
+
+# Common raster image formats
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.bmp binary
+*.tif binary
+*.tiff binary
+*.ico binary
+*.webp binary
+*.avif binary
+*.heic binary
+*.heif binary
+
+# Vector image formats
+*.svg -diff
+
+# Wasm files
+
+*.wasm binary

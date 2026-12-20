@@ -1,0 +1,94 @@
+data: read.json "data.json"
+rooms: data\rooms
+messages: data\messages
+player: #[location: data\start items: [] active: true]
+
+say: function [key value] -> print replace messages\[key] "{}" value
+msg: function [key] -> say key ""
+here: function [] -> rooms\[player\location]
+carrying: function [items] -> every? items 'item -> contains? player\items item
+rule: function [] -> print repeat "-" 50
+
+status: function [] [
+    room: here
+    rule
+    say "location" player\location
+    print room\description
+    if not? empty? room\exits -> say "exits" join.with: ", " keys room\exits
+    if not? empty? room\items -> say "items" join.with: ", " room\items
+    rule
+]
+
+enter: function [place] [
+    player\location: place
+    if place = data\treasure_room [
+        msg "game_over"
+        msg "win"
+        player\active: false
+    ]
+]
+
+move: function [direction] [
+    exits: here\exits
+    where: player\location
+    when [
+        and? where = "Entrance Hall" direction = "east" [
+            switch carrying ["Old Key"] [
+                msg "door_opens"
+                exits\east: "Storage Room"
+                enter "Storage Room"
+            ] -> msg "door_sealed"
+        ]
+        all? @[where = "Storage Room" carrying ["Machete" "Old Key"] not? key? exits "Treasure Chamber"] [
+            msg "chest_opens"
+            exits\east: "Treasure Chamber"
+            switch direction = "east" -> enter "Treasure Chamber" -> msg "path_open"
+        ]
+        key? exits direction -> enter exits\[direction]
+        true -> say "cannot_go" direction
+    ]
+]
+
+transfer: function [action name] [
+    item: join.with: " " map split.words lower name => capitalize
+    dropping: action = "drop"
+    [from to]: switch dropping -> @[player here] -> @[here player]
+    [done missing]: switch dropping -> ["dropped" "not_carrying"] -> ["picked_up" "no_item"]
+    switch contains? from\items item [
+        from\items: remove.once from\items item
+        to\items: append to\items item
+        say done item
+    ] -> say missing item
+]
+
+process: function [command] [
+    words: split.words lower command
+    if empty? words -> return null
+    action: first words
+    argument: join.with: " " drop words 1
+    when [
+        in? action ["quit" "exit"] [
+            msg "quit"
+            player\active: false
+        ]
+        action = "go" -> switch empty? argument -> msg "go_where" -> move words\1
+        in? action ["get" "take"] -> switch empty? argument -> msg "get_what" -> transfer "get" argument
+        action = "drop" -> switch empty? argument -> msg "drop_what" -> transfer "drop" argument
+        action = "look" -> status
+        in? action ["inventory" "i"] [
+            switch empty? player\items -> msg "inventory_empty" -> say "inventory" join.with: ", " player\items
+        ]
+        action = "help" -> msg "help"
+        true -> say "unknown" command
+    ]
+]
+
+if not? key? args "adventureTest" [
+    msg "welcome"
+    msg "goal"
+    while [player\active] [
+        status
+        err: try [line: input messages\prompt]
+        switch is? :error err -> player\active: false -> process strip line
+    ]
+]

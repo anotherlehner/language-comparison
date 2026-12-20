@@ -1,0 +1,161 @@
+structural type Mark = X | O
+structural type Outcome = Playing | Won Mark | Draw
+
+-- Dart's RegExp \s includes these Unicode whitespace characters.
+isSpace : Char -> Boolean
+isSpace c =
+  n = Char.toNat c
+  (n >= 9 && n <= 13) || n == 32 || n == 160 || n == 5760
+    || (n >= 8192 && n <= 8202)
+    || List.contains n [8232, 8233, 8239, 8287, 12288, 65279]
+
+coordinates : Char -> Char -> Optional Nat
+coordinates row col =
+  r = Char.toNat row
+  c = Char.toNat col
+  if r >= 97 && r <= 99 && c >= 49 && c <= 51 then
+    Some ((r - 97) * 3 + (c - 49))
+  else None
+
+pair : Char -> Char -> Optional Nat
+pair a b =
+  match coordinates a b with
+    Some position -> Some position
+    None -> coordinates b a
+
+parseMove : Text -> Optional Nat
+parseMove input =
+  chars = input |> Text.filter (c -> not (isSpace c)) |> Text.toLowercase |> Text.toCharList
+  match chars with
+    [a, b] -> pair a b
+    [a, separator, b] | Char.toNat separator == 44 -> pair a b
+    _ -> None
+
+emptyBoard : [Optional Mark]
+emptyBoard = [None, None, None, None, None, None, None, None, None]
+
+lines : [[Nat]]
+lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8],
+         [0, 3, 6], [1, 4, 7], [2, 5, 8],
+         [0, 4, 8], [2, 4, 6]]
+
+winning : [Optional Mark] -> Mark -> Boolean
+winning board mark =
+  List.any (line -> List.all (i -> List.at i board === Some (Some mark)) line) lines
+
+outcome : [Optional Mark] -> Outcome
+outcome board =
+  if winning board X then Won X
+  else if winning board O then Won O
+  else if List.any (cell -> cell === None) board then Playing
+  else Draw
+
+play : [Optional Mark] -> Nat -> Mark -> Optional [Optional Mark]
+play board position mark =
+  if not (outcome board === Playing) then None
+  else match List.at position board with
+    Some None -> Some (List.updateAt (_ -> Some mark) position board)
+    _ -> None
+
+available : [Optional Mark] -> [Nat]
+available board = List.filter (i -> List.at i board === Some None) (List.range 0 9)
+
+symbol : [Optional Mark] -> Nat -> Text
+symbol board position =
+  match List.at position board with
+    Some (Some X) -> "X"
+    Some (Some O) -> "O"
+    Some None -> " "
+    None -> bug "Invalid board position"
+
+row : [Optional Mark] -> Nat -> Text
+row board start =
+  symbol board start ++ "|" ++ symbol board (start + 1) ++ "|" ++ symbol board (start + 2)
+
+renderBoard : [Optional Mark] -> Text
+renderBoard board =
+  "\n  1 2 3\n" ++ "a " ++ row board 0 ++ "\n  -+-+-\n"
+    ++ "b " ++ row board 3 ++ "\n  -+-+-\n" ++ "c " ++ row board 6
+
+computerMove : [Optional Mark] ->{Random} [Optional Mark]
+computerMove board =
+  options = available board
+  choice = Random.natIn 0 (List.size options)
+  match List.at choice options with
+    Some position ->
+      match play board position O with
+        Some next -> next
+        None -> bug "Computer selected an invalid move"
+    None -> bug "Computer has no available move"
+
+gameLoop : [Optional Mark] ->{IO, Exception, Random} ()
+gameLoop board =
+  printLine (renderBoard board)
+  match outcome board with
+    Won X -> printLine "You win!"
+    Won O -> printLine "Computer wins!"
+    Draw -> printLine "It is a draw!"
+    Playing ->
+      console.print "Your move (row a-c, column 1-3): "
+      if Handle.isEOF Handle.stdIn then
+        printLine "\nInput closed. Goodbye!"
+      else
+        input = console.readLine()
+        match parseMove input with
+          None ->
+            printLine "Invalid move. Try a coordinate such as a,1."
+            gameLoop board
+          Some position ->
+            match play board position X with
+              None ->
+                printLine "That cell is occupied. Try again."
+                gameLoop board
+              Some next ->
+                if outcome next === Playing then gameLoop (computerMove next)
+                else gameLoop next
+
+main : '{IO, Exception} ()
+main = do Random.run do
+  printLine "Tic-tac-toe: you are X, computer is O."
+  gameLoop emptyBoard
+
+test> tests.parseValid =
+  check (List.all (s -> parseMove s === Some 0)
+    ["a 1", "A 1", "a,1", "A,   1", "1 A", "1,a", " a \t 1 "]
+    && parseMove "c3" === Some 8 && parseMove "2b" === Some 4)
+
+test> tests.parseInvalid =
+  check (List.all (s -> parseMove s === None)
+    ["", "a", "1", "d1", "a4", "aa1", "a12", "a,,1", ",a1", "a1,", "a-1"])
+
+test> tests.unicodeWhitespace =
+  check (List.all (n ->
+    parseMove (Text.fromCharList [?a, Char.fromNat.impl n, ?1]) === Some 0)
+    [160, 5760, 8192, 8202, 8232, 8233, 8239, 8287, 12288, 65279]
+    && parseMove (Text.fromCharList [?a, Char.fromNat.impl 8203, ?1]) === None)
+
+lineWins : [Nat] -> Boolean
+lineWins line =
+  board = List.map (i -> if List.contains i line then Some X else None) (List.range 0 9)
+  outcome board === Won X
+
+test> tests.winningLines = check (List.all lineWins lines)
+
+test> tests.computerWin =
+  check (outcome [Some X, Some X, None, Some O, Some O, Some O, None, None, Some X] === Won O)
+
+test> tests.draw =
+  check (outcome [Some X, Some O, Some X, Some X, Some O, Some O, Some O, Some X, Some X] === Draw)
+
+test> tests.moveValidation =
+  check (play emptyBoard 9 X === None
+    && play [Some X, None, None, None, None, None, None, None, None] 0 O === None
+    && play emptyBoard 0 X === Some [Some X, None, None, None, None, None, None, None, None]
+    && play [Some X, Some X, Some X, None, None, None, None, None, None] 3 O === None)
+
+test> tests.computerMove =
+  board = [Some X, None, None, None, None, None, None, None, None]
+  next = Random.splitmix 42 do computerMove board
+  check (List.at 0 next === Some (Some X)
+    && List.size (List.filter (cell -> cell === Some O) next) == 1
+    && List.size (available next) == 7)

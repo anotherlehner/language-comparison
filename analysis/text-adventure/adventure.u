@@ -1,0 +1,206 @@
+use lib.unison_json_1_4_2.core Json
+
+type Game = Game
+  { rooms : Json
+  , messages : Json
+  , current : Text
+  , treasure : Text
+  , inventory : [Text]
+  , active : Boolean
+  }
+
+field : Text -> Json -> Json
+field key = cases
+  Json.Object entries ->
+    List.find (cases (k, _) -> k == key) entries
+      |> Optional.map (cases (_, v) -> v)
+      |> Optional.getOrElse (Json.Text "")
+  _ -> Json.Text ""
+
+putField : Text -> Json -> Json -> Json
+putField key value = cases
+  Json.Object entries ->
+    updated = List.map (cases (k, old) -> if k == key then (key, value) else (k, old)) entries
+    found = List.any (cases (k, _) -> k == key) entries
+    Json.Object (if found then updated else updated List.++ [(key, value)])
+  other -> other
+
+asText : Json -> Text
+asText = cases
+  Json.Text v -> v
+  _ -> ""
+
+getRoom : Game -> Json
+getRoom = cases Game s -> field s@current s@rooms
+
+setRoom : Json -> Game -> Game
+setRoom room = cases Game s -> Game s@{rooms: putField s@current room s@rooms}
+
+say : Game -> Text -> Text ->{IO, Exception} ()
+say = cases
+  Game s -> key -> val -> do
+    msg = asText (field key s@messages)
+    IO.console.printLine (Text.replaceAll "{}" val msg)
+
+sayList : Game -> Text -> [Text] ->{IO, Exception} ()
+sayList game key values =
+  if not (List.isEmpty values) then say game key (Text.join ", " values) else ()
+
+status : Game ->{IO, Exception} ()
+status game =
+  match game with
+    Game s ->
+      room = getRoom game
+      exits = match field "exits" room with
+        Json.Object entries -> entries
+        _ -> []
+      items = match field "items" room with
+        Json.Array values -> List.map asText values
+        _ -> []
+      IO.console.printLine (Text.repeat 50 "-")
+      say game "location" s@current
+      IO.console.printLine (asText (field "description" room))
+      sayList game "exits" (List.map (cases (k, _) -> k) exits)
+      sayList game "items" items
+      IO.console.printLine (Text.repeat 50 "-")
+
+enter : Text -> Game ->{IO, Exception} Game
+enter dest = cases
+  Game s ->
+    g = Game s@{current: dest}
+    if dest == s@treasure then
+      say g "game_over" ""
+      say g "win" ""
+      Game s@{current: dest, active: false}
+    else g
+
+openEntranceDoor : Game ->{IO, Exception} Game
+openEntranceDoor game =
+  say game "door_opens" ""
+  room = getRoom game
+  exits = putField "east" (Json.Text "Storage Room") (field "exits" room)
+  match setRoom (putField "exits" exits room) game with
+    Game s -> Game s@{current: "Storage Room"}
+
+openChest : Text -> Json -> Game ->{IO, Exception} Game
+openChest dir room game =
+  say game "chest_opens" ""
+  exits = putField "east" (Json.Text "Treasure Chamber") (field "exits" room)
+  next = setRoom (putField "exits" exits room) game
+  if dir == "east" then enter "Treasure Chamber" next
+  else
+    say game "path_open" ""
+    next
+
+move : Text -> Game ->{IO, Exception} Game
+move dir game =
+  match game with
+    Game s ->
+      room = getRoom game
+      exits = field "exits" room
+      hasKey = List.contains "Old Key" s@inventory
+      hasMachete = List.contains "Machete" s@inventory
+      hasChamber = match exits with
+        Json.Object entries -> List.any (cases (k, _) -> k == "Treasure Chamber") entries
+        _ -> false
+      if s@current == "Entrance Hall" && dir == "east" then
+        if hasKey then openEntranceDoor game else
+          say game "door_sealed" ""
+          game
+      else if s@current == "Storage Room" && hasMachete && hasKey && not hasChamber then
+        openChest dir room game
+      else
+        match field dir exits with
+          Json.Text "" -> 
+            say game "cannot_go" dir
+            game
+          dest -> enter (asText dest) game
+
+removeFirst : Text -> [Text] -> [Text]
+removeFirst target = cases
+  [] -> []
+  x +: xs -> if x == target then xs else x +: removeFirst target xs
+
+titleCase : Text -> Text
+titleCase text =
+  go prev = cases
+    [] -> []
+    c +: cs ->
+      lo = Char.toLowercase c
+      hi = Char.toUppercase c
+      (if prev then lo else hi) +: go (lo != hi) cs
+  Text.fromCharList (go false (Text.toCharList text))
+
+transferItem : Boolean -> Text -> Game ->{IO, Exception} Game
+transferItem taking rawInput game =
+  match game with
+    Game s ->
+      name = titleCase rawInput
+      room = getRoom game
+      items = match field "items" room with
+        Json.Array vs -> List.map asText vs
+        _ -> []
+      source = if taking then items else s@inventory
+      if List.contains name source then
+        say game (if taking then "picked_up" else "dropped") name
+        newItems = if taking then removeFirst name items else items List.++ [name]
+        newInv = if taking then s@inventory List.++ [name] else removeFirst name s@inventory
+        roomJson = Json.Array (List.map Json.Text newItems)
+        match setRoom (putField "items" roomJson room) game with
+          Game updated -> Game updated@{inventory: newInv}
+      else
+        say game (if taking then "no_item" else "not_carrying") name
+        game
+
+process : Text -> Game ->{IO, Exception} Game
+process input game =
+  match (game, Text.words (Text.toLowercase input)) with
+    (_, []) -> game
+    (Game s, action +: args) ->
+      if action == "quit" || action == "exit" then
+        say game "quit" ""
+        Game s@{active: false}
+      else if action == "go" then
+        match args with
+          [] ->
+            say game "go_where" ""
+            game
+          dir +: _ -> move dir game
+      else if action == "get" || action == "take" || action == "drop" then
+        match args with
+          [] -> (say game (if action == "drop" then "drop_what" else "get_what") ""; game)
+          _ -> transferItem (action != "drop") (Text.join " " args) game
+      else if action == "look" then (status game; game)
+      else if action == "inventory" || action == "i" then
+        if List.isEmpty s@inventory then say game "inventory_empty" ""
+        else sayList game "inventory" s@inventory
+        game
+      else if action == "help" then (say game "help" ""; game)
+      else (say game "unknown" input; game)
+
+gameLoop : Game ->{IO, Exception} ()
+gameLoop game =
+  match game with
+    Game s ->
+      if not s@active || s@current == s@treasure then ()
+      else
+        status game
+        IO.console.print (asText (field "prompt" s@messages))
+        match Exception.catch IO.console.readLine with
+          Left _ -> ()
+          Right line -> gameLoop (process (Text.trim line) game)
+
+adventure : '{IO, Exception} ()
+adventure = do
+  data = Json.fromText (IO.FilePath.readFileUtf8 (FilePath "data.json"))
+  game = Game
+    { rooms: field "rooms" data
+    , messages: field "messages" data
+    , current: asText (field "start" data)
+    , treasure: asText (field "treasure_room" data)
+    , inventory: []
+    , active: true
+    }
+  say game "welcome" ""
+  say game "goal" ""
+  gameLoop game

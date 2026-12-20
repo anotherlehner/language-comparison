@@ -1,0 +1,36 @@
+[
+  {
+    "room_id": "entrance",
+    "description": "You are in a dimly lit chamber. A single passage leads North.",
+    "items": [
+      "torch",
+      "rusty key"
+    ],
+    "exits": {
+      "north": "hallway"
+    }
+  },
+  {
+    "room_id": "hallway",
+    "description": "A long, cold hallway. You can go South (back to the entrance) or East (to a heavier door).",
+    "items": [],
+    "exits": {
+      "south": "entrance",
+      "east": "treasure_room"
+    }
+  },
+  {
+    "room_id": "treasure_room",
+    "description": "You've found the treasure room! A shining chest sits in the center. There is no other exit.",
+    "items": [
+      "chest of gold"
+    ],
+    "exits": {}
+  },
+  {
+    "room_id": "exit",
+    "description": "You found the secret exit and escaped the dungeon! Congratulations!",
+    "items": [],
+    "exits": {}
+  }
+]

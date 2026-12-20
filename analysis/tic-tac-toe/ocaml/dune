@@ -1,0 +1,13 @@
+(library
+ (name game)
+ (modules game))
+
+(executable
+ (name main)
+ (modules main)
+ (libraries game))
+
+(test
+ (name test_game)
+ (modules test_game)
+ (libraries game))

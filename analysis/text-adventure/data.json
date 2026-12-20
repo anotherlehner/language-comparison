@@ -1,0 +1,58 @@
+{
+  "start": "Entrance Hall",
+  "treasure_room": "Treasure Chamber",
+  "rooms": {
+    "Entrance Hall": {
+      "description": "You stand in the crumbling Entrance Hall of an ancient temple, overgrown with vines. A thick stone door blocks the East exit. There is an open path leading North.",
+      "exits": {"north": "Jungle Path"},
+      "items": []
+    },
+    "Jungle Path": {
+      "description": "A narrow, muddy path winds through dense foliage. You can hear the distant sound of rushing water. A rusty Old Key lies near a large root.",
+      "exits": {"south": "Entrance Hall", "east": "River Bank"},
+      "items": ["Old Key"]
+    },
+    "River Bank": {
+      "description": "You are at the bank of a dark, fast-flowing river. The dense jungle makes passage difficult, but you spot a sturdy Machete resting on a rock.",
+      "exits": {"west": "Jungle Path"},
+      "items": ["Machete"]
+    },
+    "Storage Room": {
+      "description": "This dusty, forgotten room smells strongly of mildew. A large chest sits in the corner, but it is locked. The only way out is back West.",
+      "exits": {"west": "Entrance Hall"},
+      "items": []
+    },
+    "Treasure Chamber": {
+      "description": "CONGRATULATIONS! You have unlocked the chamber! You stand before a massive golden idol. You have won the game!",
+      "exits": {},
+      "items": ["Golden Idol"]
+    }
+  },
+  "messages": {
+    "welcome": "Welcome to The Lost Temple!",
+    "goal": "Find the Golden Idol to win the game.",
+    "prompt": "\nWhat do you do? ",
+    "location": "Location: {}",
+    "exits": "Exits available: {}",
+    "items": "Items you see: {}",
+    "inventory": "Inventory: {}",
+    "inventory_empty": "Your inventory is empty.",
+    "door_opens": "The Old Key fits the stone door lock! It groans open, revealing a dark path.",
+    "door_sealed": "The stone door is sealed shut. It looks like it needs a key.",
+    "chest_opens": "You see the massive chest. You use the Machete to pry it open, revealing a secret passage to the final chamber!",
+    "path_open": "The new path (east) is now open.",
+    "cannot_go": "You cannot go {} from here.",
+    "picked_up": "You picked up the {} and added it to your inventory.",
+    "no_item": "You don't see a {} here.",
+    "dropped": "You dropped the {}.",
+    "not_carrying": "You are not carrying a {}.",
+    "game_over": "\n*** GAME OVER ***",
+    "win": "You have secured the Golden Idol! Your adventure ends successfully.",
+    "quit": "Quitting game. Goodbye!",
+    "go_where": "Go where? Try 'go north', 'go east', etc.",
+    "get_what": "Get what? Try 'get item name'.",
+    "drop_what": "Drop what? Try 'drop item name'.",
+    "help": "Available commands: go [direction], get [item], drop [item], look, inventory (or i), quit.",
+    "unknown": "Unknown command: '{}'. Type 'help' for a list of commands."
+  }
+}

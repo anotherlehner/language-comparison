@@ -1,0 +1,10 @@
+Needed to install new packages:
+
+HTTP section under effects
+  - needed evancz/elm-http
+
+Time section under efffects
+  - needed elm-lang/svg
+
+Web sockets section under effects:
+  - needed elm-lang/websockets

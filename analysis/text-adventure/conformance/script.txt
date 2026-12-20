@@ -1,0 +1,23 @@
+look
+go east
+go north
+get old key
+get sword
+drop machete
+i
+go
+get
+drop
+dance now
+help
+go west
+go east
+get machete
+inventory
+go west
+go south
+go east
+go east
+go west
+go east
+go east

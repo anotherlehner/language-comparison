@@ -1,0 +1,39 @@
+{
+    "starting_chamber": {
+        "name": "Starting Chamber",
+        "description": "You awaken in a damp, circular stone chamber. A faint, earthy smell hangs in the air. To the north, a heavy wooden door stands ajar. A rusted **key** lies near your feet.",
+        "exits": {
+            "north": "dark_hallway"
+        },
+        "items": {
+            "key": true
+        }
+    },
+    "dark_hallway": {
+        "name": "Dark Hallway",
+        "description": "The hallway is narrow and illuminated only by the faint light filtering from the chamber behind you. You hear a dripping sound. There is a small, unlit **torch** leaning against the wall.",
+        "exits": {
+            "south": "starting_chamber",
+            "east": "treasure_room_locked"
+        },
+        "items": {
+            "torch": true
+        }
+    },
+    "treasure_room_locked": {
+        "name": "Locked Door",
+        "description": "A massive, iron-bound door blocks your path. It is clearly locked. There is a small **keyhole**.",
+        "exits": {
+            "west": "dark_hallway"
+        },
+        "items": {}
+    },
+    "treasure_room_unlocked": {
+        "name": "The Treasure Room",
+        "description": "The room is dazzling. Piles of gold, jewels, and ancient artifacts shimmer in the dim light. You have found the treasure!",
+        "exits": {
+            "west": "dark_hallway"
+        },
+        "items": {}
+    }
+}

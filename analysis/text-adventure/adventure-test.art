@@ -1,0 +1,76 @@
+args: #[filename: "adventure-test.art" adventureTest: true]
+import.version:3.0.0 {unitt}!
+do read "./adventure.art"
+
+resetGame: function [] [
+    player\location: data\start
+    player\items: []
+    player\active: true
+    rooms\["Entrance Hall"]\exits: #[north: "Jungle Path"]
+    rooms\["Storage Room"]\exits: #[west: "Entrance Hall"]
+    rooms\["Entrance Hall"]\items: []
+    rooms\["Jungle Path"]\items: ["Old Key"]
+    rooms\["River Bank"]\items: ["Machete"]
+    rooms\["Storage Room"]\items: []
+]
+
+describe "Text Adventure" [
+    it "loads the starting room and ordered exits" [
+        resetGame
+        expects.be: 'equal? @[data\start player\location]
+        expects.be: 'equal? @[["south" "east"] keys rooms\["Jungle Path"]\exits]
+        expects.be: 'true? @[empty? player\items]
+    ]
+    it "blocks the eastern door without the key" [
+        resetGame
+        move "east"
+        expects.be: 'equal? @["Entrance Hall" player\location]
+    ]
+    it "takes and drops title-cased items" [
+        resetGame
+        move "north"
+        process "get old key"
+        expects.be: 'true? @[contains? player\items "Old Key"]
+        expects.be: 'false? @[contains? rooms\["Jungle Path"]\items "Old Key"]
+        process "drop OLD KEY"
+        expects.be: 'false? @[contains? player\items "Old Key"]
+        expects.be: 'true? @[contains? rooms\["Jungle Path"]\items "Old Key"]
+    ]
+    it "unlocks the storage room with the key" [
+        resetGame
+        move "north"
+        transfer "get" "old key"
+        move "south"
+        move "east"
+        expects.be: 'equal? @["Storage Room" player\location]
+        expects.be: 'equal? @["Storage Room" rooms\["Entrance Hall"]\exits\east]
+    ]
+    it "opens the passage without moving when another direction is requested" [
+        resetGame
+        player\location: "Storage Room"
+        player\items: ["Old Key" "Machete"]
+        move "west"
+        expects.be: 'equal? @["Storage Room" player\location]
+        expects.be: 'equal? @["Treasure Chamber" rooms\["Storage Room"]\exits\east]
+    ]
+    it "wins upon entering the treasure chamber" [
+        resetGame
+        player\location: "Storage Room"
+        player\items: ["Old Key" "Machete"]
+        move "east"
+        expects.be: 'equal? @[data\treasure_room player\location]
+        expects.be: 'false? @[player\active]
+    ]
+]
+
+passed: 0
+failed: 0
+loop unitt\specs 'spec [
+    loop spec\tests 'test [
+        testPassed: true
+        loop test\assertions 'assertion [if not? last assertion -> testPassed: false]
+        switch testPassed [passed: passed + 1][failed: failed + 1]
+    ]
+]
+print ["Summary:" passed "passed," failed "failed"]
+if positive? failed -> panic "Tests failed"

@@ -1,0 +1,113 @@
+lua_version = _VERSION\match "%d+%.%d+"
+package.path = "lib/lua/share/lua/#{lua_version}/?.lua;" .. package.path
+package.cpath = "lib/lua/lib/lua/#{lua_version}/?.so;" .. package.cpath
+
+cjson = require "cjson"
+
+data = with assert io.open "data.json"
+  decoded = cjson.decode \read "*a"
+  \close!
+  decoded
+
+game =
+  rooms: data.rooms
+  messages: data.messages
+  treasure: data.treasure_room
+  current: data.start
+  inventory: {}
+  active: true
+
+say = (key, value = "") -> print (game.messages[key]\gsub "{}", value)
+say_list = (key, values) -> say key, table.concat values, ", " if #values > 0
+room = -> game.rooms[game.current]
+
+has_item = (name) ->
+  for item in *game.inventory
+    return true if item == name
+  false
+
+enter = (destination) ->
+  game.current = destination
+  if destination == game.treasure
+    say "game_over"
+    say "win"
+    game.active = false
+
+status = ->
+  here = room!
+  print string.rep "-", 50
+  say "location", game.current
+  print here.description
+
+  exits = [d for d in *{"north", "south", "east", "west"} when here.exits[d]]
+  say_list "exits", exits
+  say_list "items", here.items
+  print string.rep "-", 50
+
+move = (direction) ->
+  { :exits } = room!
+
+  if game.current == "Entrance Hall" and direction == "east"
+    if has_item "Old Key"
+      say "door_opens"
+      exits.east = "Storage Room"
+      enter "Storage Room"
+    else
+      say "door_sealed"
+  elseif game.current == "Storage Room" and
+      has_item("Machete") and has_item("Old Key") and
+      not exits["Treasure Chamber"]
+    say "chest_opens"
+    exits.east = "Treasure Chamber"
+    if direction == "east" then enter "Treasure Chamber" else say "path_open"
+  elseif exits[direction]
+    enter exits[direction]
+  else
+    say "cannot_go", direction
+
+title_name = (name) ->
+  name\gsub "(%a)([%a]*)", (first, rest) -> "#{first\upper!}#{rest\lower!}"
+
+transfer = (name, taking) ->
+  name = title_name name
+  source, destination = if taking
+    room().items, game.inventory
+  else
+    game.inventory, room().items
+
+  for i, item in ipairs source
+    if item == name
+      table.insert destination, table.remove source, i
+      return say (if taking then "picked_up" else "dropped"), name
+
+  say (if taking then "no_item" else "not_carrying"), name
+
+show_inventory = ->
+  if #game.inventory == 0 then say "inventory_empty" else say_list "inventory", game.inventory
+
+process = (command) ->
+  words = [w for w in command\lower!\gmatch "%S+"]
+  return if #words == 0
+
+  action, args = words[1], table.concat words, " ", 2
+
+  switch action
+    when "quit", "exit"
+      say "quit"
+      game.active = false
+    when "go" then if args == "" then say "go_where" else move args
+    when "get", "take" then if args == "" then say "get_what" else transfer args, true
+    when "drop" then if args == "" then say "drop_what" else transfer args, false
+    when "look" then status!
+    when "inventory", "i" then show_inventory!
+    when "help" then say "help"
+    else say "unknown", command
+
+say k for k in *{"welcome", "goal"}
+while game.active
+  status!
+  io.write game.messages.prompt
+  io.flush!
+  input = io.read "*l"
+  break unless input
+  process input\match "^%s*(.-)%s*$"

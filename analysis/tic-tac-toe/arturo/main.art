@@ -1,0 +1,50 @@
+import "game.art"
+
+; Compile imported function calls after loading the game.
+do ::
+printBoard: function [board][
+    print ""
+    print "  1 2 3"
+    loop 0..2 'row [
+        cells: map 0..2 'col -> get board ((row * 3) + col)
+        print ((to :string get "abc" row) ++ " " ++ join.with:"|" cells)
+        if row < 2 [print "  -+-+-"]
+    ]
+]
+
+board: newBoard
+print "Tic-tac-toe: you are X, computer is O."
+
+while [(gameResult board) = "playing"] [
+    printBoard board
+    answer: null
+    inputError: try [answer: input "Your move (row a-c, column 1-3): "]
+    if inputError <> null [
+        if inputError\message = "EOF reached" [
+            print "\nInput closed. Goodbye!"
+            exit
+        ]
+        throw.as:inputError\kind inputError\message
+    ]
+    position: parseMove answer
+    if position = null [
+        print "Invalid move. Try a coordinate such as a,1."
+        continue
+    ]
+    nextBoard: applyMove board position "X"
+    if nextBoard = null [
+        print "That cell is occupied. Try again."
+        continue
+    ]
+    board: nextBoard
+    if (gameResult board) = "playing" [
+        board: computerMove board
+    ]
+]
+
+printBoard board
+case gameResult board [
+    "X" -> print "You win!"
+    "O" -> print "Computer wins!"
+    "draw" -> print "It is a draw!"
+]

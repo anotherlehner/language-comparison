@@ -1,0 +1,51 @@
+import "game.art"
+
+; Compile imported function calls after loading the game.
+do ::
+loop ["a 1" "A 1" "a,1" "A,   1" "1 A" "1,a" " a \t 1 "] 'text [
+    ensure.that:text [(parseMove text) = 0]
+]
+ensure [(parseMove "c3") = 8]
+ensure [(parseMove "2b") = 4]
+loop [160 5760 8192 8193 8194 8195 8196 8197 8198 8199 8200 8201 8202
+      8232 8233 8239 8287 12288 65279] 'code [
+    ensure [(parseMove ("a" ++ (to :string to :char code) ++ "1")) = 0]
+]
+ensure [(parseMove ("a" ++ (to :string to :char 8203) ++ "1")) = null]
+loop ["" "a" "1" "d1" "a4" "aa1" "a12" "a,,1" ",a1" "a1," "a-1"] 'text [
+    ensure.that:text [(parseMove text) = null]
+]
+
+lines: [
+    [0 1 2] [3 4 5] [6 7 8]
+    [0 3 6] [1 4 7] [2 5 8]
+    [0 4 8] [2 4 6]
+]
+loop lines 'line [
+    loop ["X" "O"] 'mark [
+        board: newBoard
+        loop line 'position [board: applyMove board position mark]
+        ensure.that:"winning line" [(gameResult board) = mark]
+        ensure [(applyMove board 8 "X") = null]
+        ensure [(computerMove board) = null]
+    ]
+]
+
+board: newBoard
+loop [0 2 3 7 8] 'position [board: applyMove board position "X"]
+loop [1 4 5 6] 'position [board: applyMove board position "O"]
+ensure [(gameResult board) = "draw"]
+ensure [(computerMove board) = null]
+
+board: newBoard
+ensure [(applyMove board (0 - 1) "X") = null]
+ensure [(applyMove board 9 "X") = null]
+board: applyMove board 0 "X"
+ensure [(applyMove board 0 "O") = null]
+loop 1..30 'i [
+    nextBoard: computerMove board
+    ensure [nextBoard\0 = "X"]
+    ensure [(size select nextBoard 'cell [cell = "O"]) = 1]
+    ensure [(gameResult nextBoard) = "playing"]
+]
+print "All tests passed."

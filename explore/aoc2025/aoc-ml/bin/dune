@@ -1,0 +1,4 @@
+(executable
+ (public_name aoc-ml)
+ (name main)
+ (libraries aoc_ml))

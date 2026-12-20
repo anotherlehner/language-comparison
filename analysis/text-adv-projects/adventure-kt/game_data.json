@@ -1,0 +1,39 @@
+{
+  "startRoomId": "lobby",
+  "rooms": [
+    {
+      "id": "lobby",
+      "description": "You are in a grand, marble-floored lobby. A security camera watches you from above.",
+      "items": ["keycard", "dusty book"],
+      "exits": {
+        "north": "hallway",
+        "east": "vault"
+      }
+    },
+    {
+      "id": "hallway",
+      "description": "A long, dimly lit hallway. The air is cold and smells of stale air.",
+      "items": ["wrench"],
+      "exits": {
+        "south": "lobby",
+        "west": "office"
+      }
+    },
+    {
+      "id": "office",
+      "description": "A small, messy office with stacks of paper everywhere. A desk is in the center.",
+      "items": ["paperclip"],
+      "exits": {
+        "east": "hallway"
+      }
+    },
+    {
+      "id": "vault",
+      "description": "You've entered the main vault! It's filled with gold and jewels. Congratulations, you win!",
+      "items": ["gold"],
+      "exits": {
+        "west": "lobby"
+      }
+    }
+  ]
+}
